@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>森のじゃれ書庫</title>
+    <link rel="stylesheet" href="style_v36.css">
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700&family=Kiwi+Maru:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay">
+        <div class="start-content">
+            <h1>森のじゃれ書庫</h1>
+            <p>静かな森の中、あなただけの書棚へようこそ。</p>
+            <button id="start-btn" class="btn">書庫へ入る</button>
+        </div>
+    </div>
+
+    <!-- Drag Overlay -->
+    <div id="drag-overlay" class="overlay hidden">
+        <div class="start-content">
+            <i class="fas fa-file-import" style="font-size: 5rem; margin-bottom: 20px;"></i>
+            <h2>本を棚にドロップしてインポート</h2>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-container"></div>
+
+    <!-- Main Content -->
+    <div id="main-content" class="hidden">
+        <header>
+            <div class="header-top">
+                <h1 class="site-title">森のじゃれ書庫</h1>
+                <div class="header-right-area">
+                    <div class="search-box-v29">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="search-input" placeholder="物語の記憶を辿る...">
+                    </div>
+                    <select id="sort-select" class="sort-select-v29">
+                        <option value="newest">新しい順</option>
+                        <option value="oldest">古い順</option>
+                        <option value="color">色別</option>
+                    </select>
+                    <div class="header-btns-v29">
+                        <div class="volume-control">
+                            <i class="fas fa-volume-up"></i>
+                            <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.12">
+                        </div>
+                        <button id="clear-bookmarks-btn" class="btn-text" title="しおりをリセット"><i class="fas fa-bookmark"></i> リセット</button>
+                        <button id="bulk-delete-btn" class="btn-text" title="整理する"><i class="fas fa-trash-alt"></i> 整理</button>
+                        <button id="dark-mode-btn" class="btn-text" title="テーマ切替"><i class="fas fa-moon"></i> ダーク</button>
+                        <button id="download-btn" class="btn-text" title="ダウンロード"><i class="fas fa-download"></i> DL</button>
+                        <button id="add-book-btn" class="btn-primary-v29"><i class="fas fa-plus"></i> 物語を追加</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Bookshelf Tabs (New for v28) -->
+        <div class="bookshelf-tabs-container">
+            <div id="bookshelf-tabs" class="bookshelf-tabs">
+                <!-- Tabs will be generated here -->
+            </div>
+            <button id="add-shelf-btn" class="btn-add-shelf" title="新しい本棚を作る"><i class="fas fa-plus"></i></button>
+        </div>
+
+        <!-- Bookshelf Container with Arrows -->
+        <div class="bookshelf-container-v29">
+            <button id="prev-shelf-btn" class="shelf-nav-btn left" title="前の本棚へ"><i class="fas fa-chevron-left"></i></button>
+            
+            <div id="bookshelf-wrapper" class="bookshelf-wrapper">
+                <div class="decorations-image"></div>
+            </div>
+
+            <button id="next-shelf-btn" class="shelf-nav-btn right" title="次の本棚へ"><i class="fas fa-chevron-right"></i></button>
+
+            <!-- Random Book Button (Book of the Day) -->
+            <div class="random-book-ornament" id="random-book-btn" title="今日の一冊">
+                <div class="dice-box">
+                    <i class="fas fa-dice"></i>
+                    <span>今日の一冊</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Book Modal -->
+    <!-- Rename Bookshelf Modal (New for v28) -->
+    <div id="rename-shelf-modal" class="modal hidden">
+        <div class="modal-content">
+            <span id="close-rename-shelf-modal" class="close-btn">&times;</span>
+            <h2 id="rename-modal-title">本棚の名前を変える</h2>
+            <form id="rename-shelf-form">
+                <div class="form-group">
+                    <label for="shelf-name-input">新しい名前</label>
+                    <input type="text" id="shelf-name-input" required>
+                </div>
+                <div style="text-align: right; margin-top: 20px;">
+                    <button type="submit" class="btn">変更を保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="add-book-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn" id="close-add-modal">&times;</span>
+            <h2 id="modal-title">新しい本を棚にしまう</h2>
+            <form id="add-book-form">
+                <input type="hidden" id="edit-book-id" value="">
+                <div class="form-group file-upload-group">
+                    <label for="file-upload" class="file-label"><i class="fas fa-file-upload"></i> テキストファイル（.txt）から読み込む</label>
+                    <input type="file" id="file-upload" accept=".txt" multiple>
+                </div>
+                <div class="form-group">
+                    <label for="book-title">タイトル</label>
+                    <input type="text" id="book-title" required>
+                </div>
+                <div class="form-group">
+                    <label for="book-content">中身の文章</label>
+                    <textarea id="book-content" rows="10" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>表紙の色</label>
+                    <div class="color-picker">
+                        <input type="radio" name="book-color" value="#8B0000" id="color-red" checked>
+                        <label for="color-red" style="background-color: #8B0000;" title="深紅"></label>
+                        <input type="radio" name="book-color" value="#00008B" id="color-blue">
+                        <label for="color-blue" style="background-color: #00008B;" title="紺青"></label>
+                        <input type="radio" name="book-color" value="#006400" id="color-green">
+                        <label for="color-green" style="background-color: #006400;" title="深緑"></label>
+                        <input type="radio" name="book-color" value="#4B0082" id="color-purple">
+                        <label for="color-purple" style="background-color: #4B0082;" title="藍紫"></label>
+                        <input type="radio" name="book-color" value="#8B4513" id="color-brown">
+                        <label for="color-brown" style="background-color: #8B4513;" title="茶褐"></label>
+                        <!-- パステルカラー -->
+                        <input type="radio" name="book-color" value="#ffd1dc" id="color-sakura">
+                        <label for="color-sakura" style="background-color: #ffd1dc;" title="さくら色"></label>
+                        <input type="radio" name="book-color" value="#87cefa" id="color-sky">
+                        <label for="color-sky" style="background-color: #87cefa;" title="空色"></label>
+                        <input type="radio" name="book-color" value="#98ff98" id="color-mint">
+                        <label for="color-mint" style="background-color: #98ff98;" title="ミント"></label>
+                        <input type="radio" name="book-color" value="#e6e6fa" id="color-lavender">
+                        <label for="color-lavender" style="background-color: #e6e6fa;" title="ラベンダー"></label>
+                        <input type="radio" name="book-color" value="#fffff0" id="color-ivory">
+                        <label for="color-ivory" style="background-color: #fffff0;" title="アイボリー"></label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>表紙の柄</label>
+                    <div class="pattern-picker">
+                        <input type="radio" name="book-pattern" value="solid" id="pattern-solid" checked>
+                        <label for="pattern-solid" title="無地">無地</label>
+                        <input type="radio" name="book-pattern" value="leather" id="pattern-leather">
+                        <label for="pattern-leather" title="革風">革風</label>
+                        <input type="radio" name="book-pattern" value="fabric" id="pattern-fabric">
+                        <label for="pattern-fabric" title="布風">布風</label>
+                        <input type="radio" name="book-pattern" value="antique" id="pattern-antique">
+                        <label for="pattern-antique" title="アンティーク">アンティーク</label>
+                    </div>
+                </div>
+                <button type="submit" class="btn" style="width:100%;margin-top:10px;" id="save-book-btn">追加する</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Read Book Modal -->
+    <div id="read-book-modal" class="modal hidden">
+        <span class="close-btn" id="close-read-modal">&times;</span>
+        <div class="perspective-container">
+            <div class="book-3d closed" id="current-book">
+                <div class="book-cover" id="book-cover-element">
+                    <div class="book-cover-inner">
+                        <div class="book-cover-ornament">❧ ✦ ❧</div>
+                        <h1 id="read-title-front">本のタイトル</h1>
+                        <div class="book-cover-ornament book-cover-ornament-bottom">❧ ✦ ❧</div>
+                    </div>
+                </div>
+                <div class="book-pages">
+                    <div class="book-header">
+                        <div class="pagination-controls">
+                            <button id="next-page-btn" class="page-btn"><i class="fas fa-chevron-left"></i> 次へ</button>
+                        </div>
+                        <div class="font-controls">
+                            <button id="font-family-btn" class="page-btn" title="フォント切替"><i class="fas fa-font"></i></button>
+                            <button id="font-size-down-btn" class="page-btn" title="文字を小さく">A-</button>
+                            <button id="font-size-up-btn" class="page-btn" title="文字を大きく">A+</button>
+                        </div>
+                        <h2 id="read-title">本のタイトル</h2>
+                        <div class="pagination-controls">
+                            <button id="prev-page-btn" class="page-btn">前へ <i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                    <div class="book-viewport" id="book-viewport">
+                        <div class="book-text vertical-text" id="read-content">
+                            <!-- Content injected via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Delete Modal -->
+    <div id="delete-modal" class="modal hidden">
+        <div class="modal-content download-content">
+            <span id="close-delete-modal" class="close-btn">&times;</span>
+            <h2>書庫を整理する（一括削除）</h2>
+            <p class="download-hint">削除したい本を選択してください。この操作は取り消せません。</p>
+            <div class="download-controls">
+                <button id="select-all-delete-btn" class="btn-outline">すべて選択</button>
+                <button id="deselect-all-delete-btn" class="btn-outline">選択解除</button>
+            </div>
+            <div id="delete-book-list" class="download-book-list"></div>
+            <div style="margin-top: 20px; text-align: right;">
+                <button id="do-delete-btn" class="btn" style="background-color: #8B0000;"><i class="fas fa-trash"></i> 選択した本を削除する</button>
+            </div>
+        </div>
+    </div>
+    <div id="download-modal" class="modal hidden">
+        <div class="modal-content download-content">
+            <span class="close-btn" id="close-download-modal">&times;</span>
+            <h2><i class="fas fa-download"></i> 本をダウンロード</h2>
+            <p class="download-hint">ダウンロードしたい本を選んでください。</p>
+            <div class="download-controls">
+                <button id="select-all-btn" class="btn-outline"><i class="fas fa-check-double"></i> すべて選択</button>
+                <button id="deselect-all-btn" class="btn-outline"><i class="fas fa-times"></i> 選択解除</button>
+            </div>
+            <div id="download-book-list" class="download-book-list"></div>
+            <button id="do-download-btn" class="btn" style="width:100%;margin-top:20px;">
+                <i class="fas fa-file-download"></i> 選択した本をダウンロード
+            </button>
+        </div>
+    </div>
+
+    <!-- Import Conflict Modal -->
+    <div id="import-conflict-modal" class="modal hidden">
+        <div class="modal-content download-content">
+            <span id="close-import-conflict-modal" class="close-btn">&times;</span>
+            <h2>同じ名前の物語が既にあります</h2>
+            <p class="download-hint" id="conflict-summary-text">インポートする本を選択してください。</p>
+            <div class="download-controls">
+                <button id="select-all-conflict-btn" class="btn-outline">すべて選択</button>
+                <button id="deselect-all-conflict-btn" class="btn-outline">選択解除</button>
+            </div>
+            <div id="conflict-book-list" class="download-book-list"></div>
+            <div style="margin-top: 20px; text-align: right;">
+                <button id="do-import-conflict-btn" class="btn"><i class="fas fa-file-import"></i> 選択した本をインポートする</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio Elements -->
+    <audio id="bgm" loop>
+        <source src="bgm_day/spring_mountain.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="night-bgm" loop>
+        <source src="night_sounds.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="flip-sound">
+        <source src="page_flip.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="close-sound">
+        <source src="book_close.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Context Menu -->
+    <div id="context-menu" class="context-menu hidden">
+        <div id="book-ctx-options">
+            <button id="ctx-edit-btn"><i class="fas fa-edit"></i> 編集する</button>
+            <button id="ctx-remove-bookmark-btn"><i class="fas fa-bookmark"></i> しおりを外す</button>
+            <button id="ctx-delete-btn"><i class="fas fa-trash"></i> 削除する</button>
+        </div>
+        <div id="shelf-ctx-options" class="hidden">
+            <button id="ctx-add-decor-btn"><i class="fas fa-magic"></i> 小物を追加する</button>
+        </div>
+        <div id="decor-ctx-options" class="hidden">
+            <button id="ctx-delete-decor-btn"><i class="fas fa-trash"></i> 小物を削除する</button>
+        </div>
+    </div>
+
+    <!-- Decor Picker Modal (Sub-menu) -->
+    <div id="decor-modal" class="modal hidden">
+        <div class="modal-content decor-picker-content">
+            <span class="close-btn" id="close-decor-modal">&times;</span>
+            <h3 style="margin-bottom: 20px;">小物を選択</h3>
+            <div class="decor-grid">
+                <div class="decor-option" data-type="vase"><img src="flower_vase.png" alt="Vase 1"></div>
+                <div class="decor-option" data-type="vase-2"><img src="flower_vase_2.png" alt="Vase 2"></div>
+                <div class="decor-option" data-type="vase-3"><img src="flower_vase_3.png" alt="Vase 3"></div>
+                <div class="decor-option" data-type="frame"><img src="picture_frame.png" alt="Frame 1"></div>
+                <div class="decor-option" data-type="frame-2"><img src="picture_frame_2.png" alt="Frame 2"></div>
+                <div class="decor-option" data-type="frame-3"><img src="picture_frame_3.png" alt="Frame 3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK (Compat mode for easier integration) -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <script src="script_v36.js"></script>
+</body>
+</html>

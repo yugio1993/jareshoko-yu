@@ -285,14 +285,16 @@ function getSortedAndFilteredBooks() {
     const q = searchInput.value.toLowerCase();
     const sort = sortSelect.value;
 
-    // 現在の本棚に所属している本のみをフィルタリング
-    let filtered = books.filter(b => b.shelfId === currentBookshelfId);
-
-    // 検索処理
+    let filtered;
+    
+    // 検索ワードがある場合は、すべての本棚から探す（全文検索）
     if (q) {
-        filtered = filtered.filter(b => 
+        filtered = books.filter(b => 
             b.title.toLowerCase().includes(q) || b.content.toLowerCase().includes(q)
         );
+    } else {
+        // 検索ワードがない場合は、現在表示中の本棚のみ
+        filtered = books.filter(b => b.shelfId === currentBookshelfId);
     }
 
     if (sort === 'newest') filtered.sort((a, b) => b.date - a.date);
